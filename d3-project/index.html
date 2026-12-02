@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nature, infrastructure, comfort</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Nature, infrastructure, comfort</h1>
+    <p>Each dot is a building, placed by the balance of its three scores. Hover one to see the detail.</p>
+  </header>
+
+  <section class="plot" aria-label="Ternary plot of buildings">
+    <svg id="tern" viewBox="0 0 680 630" role="img" aria-label="Ternary plot of nature, infrastructure and comfort"></svg>
+    <label class="spread">Spread <input id="k" type="range" min="1" max="8" step="0.1" aria-label="Spread around the dataset average"></label>
+  </section>
+
+  <section class="details" aria-live="polite">
+    <p id="hint">Hover a dot to compare</p>
+    <div id="cards" class="hidden">
+      <article data-k="n"><div class="head"><span class="dot"></span><h3>Nature</h3><span class="score"></span></div><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of nature sub-scores"></svg></article>
+      <article data-k="i"><div class="head"><span class="dot"></span><h3>Infrastructure</h3><span class="score"></span></div><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of infrastructure sub-scores"></svg></article>
+      <article data-k="c"><div class="head"><span class="dot"></span><h3>Comfort</h3><span class="score"></span></div><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of comfort sub-scores"></svg></article>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -6,31 +6,39 @@
 <title>Nature, infrastructure, comfort</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main>
   <header>
     <h1>Nature, infrastructure, comfort</h1>
-    <p>Each dot is a building, placed by the balance of its three scores. Hover one to see the detail.</p>
+    <p>Each dot is a building, placed by the balance of its three scores. Click one to see the detail, or compare two.</p>
   </header>
 
+  <div class="layout">
   <section class="plot" aria-label="Ternary plot of buildings">
     <svg id="tern" viewBox="0 0 680 630" role="img" aria-label="Ternary plot of nature, infrastructure and comfort"></svg>
-    <label class="spread">Spread <input id="k" type="range" min="1" max="8" step="0.1" aria-label="Spread around the dataset average"></label>
+    <p class="spread">Hover to magnify · scroll to change the lens <span id="zout">×2.5</span></p>
+    <div class="cmp">
+      <button type="button" id="cmp" aria-pressed="false">Compare two dots</button>
+      <button type="button" id="swap" disabled>Swap</button>
+      <button type="button" id="clear" disabled>Clear</button>
+    </div>
+    <div id="compare" aria-live="polite"></div>
   </section>
 
   <section class="details" aria-live="polite">
-    <p id="hint">Hover a dot to compare</p>
-    <div id="cards" class="hidden">
-      <article data-k="n"><div class="head"><span class="dot"></span><h3>Nature</h3><span class="score"></span></div><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of nature sub-scores"></svg></article>
-      <article data-k="i"><div class="head"><span class="dot"></span><h3>Infrastructure</h3><span class="score"></span></div><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of infrastructure sub-scores"></svg></article>
-      <article data-k="c"><div class="head"><span class="dot"></span><h3>Comfort</h3><span class="score"></span></div><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of comfort sub-scores"></svg></article>
+    <p id="hint">Click a dot to fill the radars</p>
+    <div id="cards">
+      <article data-k="n"><div class="head"><span class="dot"></span><h3>Nature</h3><span class="score"></span></div><div class="body"><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of nature sub-scores"></svg></div></article>
+      <article data-k="i"><div class="head"><span class="dot"></span><h3>Infrastructure</h3><span class="score"></span></div><div class="body"><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of infrastructure sub-scores"></svg></div></article>
+      <article data-k="c"><div class="head"><span class="dot"></span><h3>Comfort</h3><span class="score"></span></div><div class="body"><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of comfort sub-scores"></svg></div></article>
     </div>
   </section>
+  </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

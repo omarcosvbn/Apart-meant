@@ -247,10 +247,6 @@ function render() {
     tr.append("td").text(fmt(l.b));
     tr.append("td").attr("class", d >= 0 ? "pos" : "neg").text((d >= 0 ? "+" : "−") + fmt(Math.abs(d)));
   });
-  const dist = Math.hypot(a.x - b.x, a.y - b.y) / 600;   // share of the triangle's side
-  const tr = body.append("tr");
-  tr.append("td").text("Distance");
-  tr.append("td").attr("colspan", 3).text(`${Math.round(dist * 100)}% of a side`);
 }
 
 function nearest(event) {

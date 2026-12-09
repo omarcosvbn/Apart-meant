@@ -6,7 +6,7 @@
 <title>Nature, infrastructure, comfort</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <main>
@@ -18,6 +18,11 @@
   <div class="layout">
   <section class="plot" aria-label="Ternary plot of buildings">
     <svg id="tern" viewBox="0 0 680 630" role="img" aria-label="Ternary plot of nature, infrastructure and comfort"></svg>
+    <div id="legend" aria-live="polite">
+      <span class="idle">Click an axis name on a radar to colour the dots by it</span>
+      <span class="on">Opacity: <span class="lname"></span> <span class="lo">low</span><span class="ramp"></span><span class="hi">high</span>
+        <button type="button" id="reset">Reset</button></span>
+    </div>
     <p class="spread">Hover to magnify · scroll to change the lens <span id="zout">×2.5</span></p>
     <div class="cmp">
       <button type="button" id="cmp" aria-pressed="false">Compare two dots</button>
@@ -38,7 +43,7 @@
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="data.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="data.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

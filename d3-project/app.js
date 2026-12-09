@@ -2,6 +2,7 @@ const COLOR = { n: "#1B7F5C", i: "#D9822B", c: "#3D5FC4" };
 const DARK = { n: "#0F5239", i: "#9A5410", c: "#263F8A" };
 const KEYS = ["n", "i", "c"];
 const NAMES = { n: "Nature", i: "Infrastructure", c: "Comfort" };
+const GREY = "#8c918d";
 const INK = "#1d2420", MUTED = "#3b443e", BG = "#FBFBF9";
 
 const { meta, rows } = window.DATA;
@@ -136,8 +137,11 @@ KEYS.forEach((k) => {
     const ca = (x - CX) / (RAD + 12), sa = (y - CY) / (RAD + 12);
     const anchor = ca > 0.2 ? "start" : ca < -0.2 ? "end" : "middle";
     const t = s.append("text").attr("x", x + (anchor === "start" ? 4 : anchor === "end" ? -4 : 0)).attr("y", y + 4 + sa * 8)
-      .attr("text-anchor", anchor).attr("font-size", 13).attr("fill", INK).text(name + " ");
-    return { a: t.append("tspan").attr("font-weight", 500).attr("fill", DARK[k]), b: t.append("tspan").attr("font-weight", 500).attr("fill", INK) };
+      .attr("text-anchor", anchor).attr("font-size", 13).attr("fill", INK)
+      .attr("class", "axis").attr("tabindex", 0).attr("role", "button").attr("aria-pressed", "false")
+      .attr("aria-label", `Colour the dots by ${name}`).datum({ k, j });
+    t.append("tspan").attr("class", "aname").text(name + " ");
+    return { el: t, a: t.append("tspan").attr("font-weight", 500).attr("fill", DARK[k]), b: t.append("tspan").attr("font-weight", 500).attr("fill", INK) };
   });
   // fit the viewBox to the drawing with the widest possible labels ("0.00 · 0.00"), so the radar fills its column
   txt.forEach((t) => { t.a.text("0.00"); t.b.text(" · 0.00"); });
@@ -164,8 +168,40 @@ function updateRadars(r1, r2) {
 /* ---------- selection + compare ---------- */
 const bCmp = document.getElementById("cmp"), bSwap = document.getElementById("swap"), bClr = document.getElementById("clear");
 const panel = d3.select("#compare");
+/* ---------- colour by a sub-score ---------- */
+// The radar axis names are the buttons: clicking one colours the dots by that sub-score
+// (k = group, j = axis, e.g. Shops = i, 0). Hue stays the dot's group colour; only the opacity
+// follows the value (0-1 percentile). Clicking the active axis again, or Reset, goes back to the default.
+let colourBy = null;
+const OP_MIN = 0.06, OP_MAX = 1;
+const metric = (d) => d[colourBy.k][colourBy.j];
+const baseOpacity = (d) => (colourBy ? OP_MIN + (OP_MAX - OP_MIN) * metric(d) : 0.55);
+const same = (a, b) => !!a && !!b && a.k === b.k && a.j === b.j;
+
+const axisLabels = d3.selectAll("text.axis")
+  .on("click", (_, m) => setColourBy(same(colourBy, m) ? null : m))
+  .on("keydown", (event, m) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setColourBy(same(colourBy, m) ? null : m); }
+  });
+d3.select("#reset").on("click", () => setColourBy(null));
+
+function setColourBy(m) {
+  colourBy = m;
+  axisLabels.classed("on", (d) => same(d, m)).classed("dim", (d) => !!m && !same(d, m))
+    .attr("aria-pressed", (d) => same(d, m));
+  // high values drawn last so they sit on top
+  if (m) dots.sort((a, b) => d3.ascending(metric(a), metric(b)));
+  // all dots take the colour of the radar the axis belongs to; grey when no axis is selected
+  dots.attr("fill", m ? COLOR[m.k] : GREY);
+  d3.select("#legend .ramp").style("background", m ? `linear-gradient(90deg, ${COLOR[m.k]}0f, ${COLOR[m.k]})` : null);
+  d3.select("#legend").classed("active", !!m);
+  d3.select("#legend .lname").text(m ? meta.axes[m.k][m.j] : "");
+  d3.select("#legend .lname").style("color", m ? DARK[m.k] : null);
+  render();
+}
+
 function render() {
-  dots.attr("fill-opacity", (d) => (!sel.length ? 0.55 : sel.includes(d) ? 1 : 0.4));
+  dots.attr("fill-opacity", (d) => (!sel.length ? baseOpacity(d) : sel.includes(d) ? 1 : baseOpacity(d) * 0.6));
   dots.filter((d) => sel.includes(d)).raise();
   markers.forEach((m, i) => {
     const r = sel[i];
@@ -256,4 +292,4 @@ bCmp.addEventListener("click", () => {
 bSwap.addEventListener("click", () => { sel.reverse(); render(); });
 bClr.addEventListener("click", () => { sel = []; render(); });
 
-render();
+setColourBy(null);

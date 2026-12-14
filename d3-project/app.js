@@ -1,8 +1,9 @@
 const COLOR = { n: "#1B7F5C", i: "#D9822B", c: "#3D5FC4" };
 const DARK = { n: "#0F5239", i: "#9A5410", c: "#263F8A" };
 const KEYS = ["n", "i", "c"];
-const NAMES = { n: "Nature", i: "Infrastructure", c: "Comfort" };
+const NAMES = { n: "Nature", i: "Accessibility", c: "Comfort" };
 const GREY = "#8c918d";
+const GRID = 8;   // baseline grid step in px, matches --bl in style.css
 const INK = "#1d2420", MUTED = "#3b443e", BG = "#FBFBF9";
 
 const { meta, rows } = window.DATA;
@@ -41,9 +42,8 @@ const grid = scene.append("g").attr("stroke", "#ebece7");
 });
 const label = (x, y, anchor, text) => scene.append("text").attr("x", x).attr("y", y).attr("text-anchor", anchor)
   .attr("font-size", 14).attr("font-weight", 500).attr("letter-spacing", 1.2).attr("fill", INK).text(text);
-label(340, 28, "middle", "NATURE");
-label(40, 612, "start", "INFRASTRUCTURE");
-label(640, 612, "end", "COMFORT");
+const ternLabels = [label(340, 28, "middle", "NATURE"), label(40, 612, "start", "ACCESSIBILITY"), label(640, 612, "end", "COMFORT")]
+  .map((t) => { const n = t.node(); n.y0 = +t.attr("y"); return n; });
 
 const dotG = scene.append("g");
 const link = scene.append("line").attr("stroke", INK).attr("stroke-width", 1).attr("stroke-dasharray", "4 3").style("display", "none");
@@ -137,20 +137,27 @@ KEYS.forEach((k) => {
     const ca = (x - CX) / (RAD + 12), sa = (y - CY) / (RAD + 12);
     const anchor = ca > 0.2 ? "start" : ca < -0.2 ? "end" : "middle";
     const t = s.append("text").attr("x", x + (anchor === "start" ? 4 : anchor === "end" ? -4 : 0)).attr("y", y + 4 + sa * 8)
+      .property("y0", y + 4 + sa * 8)
       .attr("text-anchor", anchor).attr("font-size", 13).attr("fill", INK)
       .attr("class", "axis").attr("tabindex", 0).attr("role", "button").attr("aria-pressed", "false")
       .attr("aria-label", `Colour the dots by ${name}`).datum({ k, j });
     t.append("tspan").attr("class", "aname").text(name + " ");
     return { el: t, a: t.append("tspan").attr("font-weight", 500).attr("fill", DARK[k]), b: t.append("tspan").attr("font-weight", 500).attr("fill", INK) };
   });
-  // fit the viewBox to the drawing with the widest possible labels ("0.00 · 0.00"), so the radar fills its column
-  txt.forEach((t) => { t.a.text("0.00"); t.b.text(" · 0.00"); });
-  const bb = s.node().getBBox(), pad = 8;
-  s.attr("viewBox", `${bb.x - pad} ${bb.y - pad} ${bb.width + 2 * pad} ${bb.height + 2 * pad}`);
   const dl = d3.select(`article[data-k=${k}] .body`).append("dl");   // definitions sit to the right of the radar
   labels.forEach((name) => { dl.append("dt").text(name); dl.append("dd").text(DEFS[name] || ""); });
-  radars[k] = { at, poly, poly2, txt, n, score: d3.select(`article[data-k=${k}] .score`) };
+  radars[k] = { s, at, poly, poly2, txt, n, dl, score: d3.select(`article[data-k=${k}] .score`) };
 });
+// fit each radar's viewBox to its drawing with the widest possible labels ("0.00 · 0.00") and draw it at 1:1,
+// so its 13px labels really are 13px. Extra 16px top and bottom leaves room for the baseline snapping.
+function fitRadars() {
+  KEYS.forEach((k) => {
+    const { s, txt } = radars[k];
+    txt.forEach((t) => { t.el.attr("y", t.el.property("y0")); t.a.text("0.00"); t.b.text(" · 0.00"); });
+    const bb = s.node().getBBox(), h = Math.ceil((bb.height + 32) / GRID) * GRID, w = Math.ceil(bb.width + 16);
+    s.attr("viewBox", `${bb.x - 8} ${bb.y - 16} ${w} ${h}`).attr("width", w).attr("height", h);
+  });
+}
 function updateRadars(r1, r2) {
   const pts = (g, vals) => (vals ? vals.map((v, j) => g.at(j, RAD * v).join(",")).join(" ") : "");
   KEYS.forEach((k) => {
@@ -223,12 +230,14 @@ function render() {
   bClr.disabled = !sel.length;
 
   panel.style("display", cmpMode ? null : "none");
-  if (!cmpMode) return;
-  if (sel.length < 2) {
+  if (cmpMode && sel.length < 2) {
     panel.html("").append("p").attr("class", "empty")
       .text(sel.length ? `Building #${sel[0].id} picked as 1. Click a second dot.` : "Click a dot to pick building 1, then another for building 2.");
-    return;
-  }
+  } else if (cmpMode) drawCompare();
+  snapGrid();
+}
+
+function drawCompare() {
   const [a, b] = sel;
   const fmt = (v) => v.toFixed(2);
   const lines = KEYS.map((k, g) => ({ name: NAMES[k], k, a: a.g[g], b: b.g[g] }));
@@ -238,7 +247,7 @@ function render() {
   head.append("th");
   head.append("th").html('<span class="tag">1</span>').append("span").text(` #${a.id}`);
   head.append("th").html('<span class="tag t2">2</span>').append("span").text(` #${b.id}`);
-  head.append("th").text("2 − 1");
+  head.append("th").text("difference (2 − 1)");
   const body = table.append("tbody");
   lines.forEach((l) => {
     const d = l.b - l.a, tr = body.append("tr");
@@ -288,4 +297,89 @@ bCmp.addEventListener("click", () => {
 bSwap.addEventListener("click", () => { sel.reverse(); render(); });
 bClr.addEventListener("click", () => { sel = []; render(); });
 
+/* ---------- baseline grid ---------- */
+// Every text baseline on the page sits on a line of an 8px grid measured from the top of the page.
+// CSS keeps every line-height, margin and fixed height a multiple of 8; this nudges each text block
+// (translateY, so layout never moves) by the sub-line amount that puts its first baseline on a grid line.
+// SVG text is snapped too: the ternary labels to the 8px grid, the radar labels to the 16px rows of the
+// definitions beside them, so each label shares a baseline with a definition line.
+const pageY = (el) => el.getBoundingClientRect().top + window.scrollY;
+const probe = document.createElement("span");
+probe.style.cssText = "display:inline-block;width:0;height:0;margin:0;padding:0;border:0;vertical-align:baseline";
+const snapped = new Set();
+
+function snapHTML(root) {
+  // the block that owns each run of text: the nearest ancestor that is not display:inline
+  const owners = new Map();
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let t; (t = walk.nextNode());) {
+    if (!t.nodeValue.trim() || t.parentElement.closest("svg, script, style")) continue;
+    let e = t.parentElement;
+    while (e !== root && getComputedStyle(e).display === "inline") e = e.parentElement;
+    if (!owners.has(e)) owners.set(e, t);
+  }
+  snapped.forEach((e) => { e.style.transform = ""; });
+  snapped.clear();
+  const depth = (e) => { let d = 0; for (; e; e = e.parentElement) d++; return d; };
+  [...owners.keys()].sort((a, b) => depth(a) - depth(b)).forEach((e) => {   // outer blocks first
+    if (!e.getClientRects().length) return;
+    const t = owners.get(e);
+    t.parentNode.insertBefore(probe, t);
+    const y = pageY(probe);
+    probe.remove();
+    const d = Math.round(y / GRID) * GRID - y;
+    if (Math.abs(d) > 0.01) { e.style.transform = `translateY(${d.toFixed(2)}px)`; snapped.add(e); }
+  });
+}
+
+// move SVG labels so their baselines land on anchor + n*step (page px), whatever the SVG's scale
+function snapSVG(svgNode, nodes, anchor, step) {
+  const vb = svgNode.viewBox.baseVal, top = pageY(svgNode), sc = svgNode.getBoundingClientRect().width / vb.width;
+  nodes.forEach((n) => {
+    const y = top + (n.y0 - vb.y) * sc;
+    const target = anchor + Math.round((y - anchor) / step) * step;
+    n.setAttribute("y", vb.y + (target - top) / sc);
+  });
+}
+
+// pad a scaled SVG so its height is whole grid lines and everything under it stays on the grid
+function padToGrid(el) {
+  el.style.marginBottom = "0px";
+  const h = el.getBoundingClientRect().height;
+  el.style.marginBottom = `${(Math.ceil(h / GRID - 1e-6) * GRID - h).toFixed(2)}px`;
+}
+
+function snapGrid() {
+  padToGrid(svg.node());
+  KEYS.forEach((k) => padToGrid(radars[k].s.node()));
+  snapHTML(document.querySelector("main"));
+  snapSVG(svg.node(), ternLabels, 0, GRID);
+  KEYS.forEach((k) => {
+    const { s, txt, dl } = radars[k];
+    // first definition line's baseline (already snapped) is the anchor; definition rows are 16px apart
+    const dt = dl.select("dt").node(), t = dt.firstChild;
+    dt.insertBefore(probe, t);
+    const anchor = pageY(probe);
+    probe.remove();
+    snapSVG(s.node(), txt.map((x) => x.el.node()), anchor, GRID * 2);
+  });
+}
+
+/* ---------- about tooltip ---------- */
+// shows on hover or keyboard focus; a click (or tap) pins it open until the next click, a click elsewhere or Esc
+const bInfo = document.getElementById("info"), infoWrap = bInfo.parentElement;
+let infoPinned = false;
+const showInfo = (open) => { infoWrap.classList.toggle("open", open); bInfo.classList.toggle("on", infoPinned); };
+infoWrap.addEventListener("pointerenter", () => showInfo(true));
+infoWrap.addEventListener("pointerleave", () => showInfo(infoPinned || document.activeElement === bInfo && bInfo.matches(":focus-visible")));
+bInfo.addEventListener("focus", () => { if (bInfo.matches(":focus-visible")) showInfo(true); });
+bInfo.addEventListener("blur", () => { if (!infoPinned) showInfo(false); });
+bInfo.addEventListener("click", () => { infoPinned = !infoPinned; showInfo(infoPinned); });
+document.addEventListener("click", (e) => { if (infoPinned && !infoWrap.contains(e.target)) { infoPinned = false; showInfo(false); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { infoPinned = false; showInfo(false); } });
+
+fitRadars();
 setColourBy(null);
+document.fonts.ready.then(() => { fitRadars(); render(); });
+let resizeRaf = 0;
+window.addEventListener("resize", () => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(snapGrid); });

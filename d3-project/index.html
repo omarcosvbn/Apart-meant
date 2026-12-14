@@ -3,27 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nature, infrastructure, comfort</title>
+<title>Apart-meant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <main>
   <header>
-    <h1>Nature, infrastructure, comfort</h1>
+    <h1>Apart-meant<span class="info"><button type="button" id="info" aria-describedby="about" aria-label="About this project">i</button><span id="about" role="tooltip">
+      <span class="tp">Apart-meant compares apartment buildings by what surrounds them. Each building gets three scores: <b>Nature</b> (views of greenery, mountains and water), <b>Accessibility</b> (shops, amenities, healthcare and other places within walking distance) and <b>Comfort</b> (sunlight, quiet and temperature).</span>
+      <span class="tp">The triangle places every building by the balance of its three scores, and the radars break each score into its parts. Sub-scores are percentile ranks from 0 to 1 across all buildings, so 0.80 means better than 80% of them.</span>
+      <span class="tp credit">Made by Marcos Nascimento and Gisele Peterson in 2026 for Information Visualization, Master's in Design and Multimedia, University of Coimbra.</span>
+    </span></span></h1>
     <p>Each dot is a building, placed by the balance of its three scores. Click one to see the detail, or compare two.</p>
   </header>
 
   <div class="layout">
   <section class="plot" aria-label="Ternary plot of buildings">
-    <svg id="tern" viewBox="0 0 680 630" role="img" aria-label="Ternary plot of nature, infrastructure and comfort"></svg>
+    <svg id="tern" viewBox="0 0 680 630" role="img" aria-label="Ternary plot of nature, accessibility and comfort"></svg>
     <div id="legend" aria-live="polite">
-      <span class="idle">Click an axis name on a radar to colour the dots by it</span>
-      <span class="on">Opacity: <span class="lname"></span> <span class="lo">low</span><span class="ramp"></span><span class="hi">high</span>
+      <strong class="idle">Click an attribute name on a radar to colour the dots by it</strong>
+      <span class="on"><span>Opacity:</span> <span class="lname"></span> <span class="lo">low</span><span class="ramp"></span><span class="hi">high</span>
         <button type="button" id="reset">Reset</button></span>
     </div>
-    <p class="spread">Hover to magnify · scroll to change the lens <span id="zout">×2.5</span></p>
+    <p class="spread"><span>Hover to magnify · scroll to change the lens</span> <span id="zout">×2.5</span></p>
     <div class="cmp">
       <button type="button" id="cmp" aria-pressed="false">Compare two dots</button>
       <button type="button" id="swap" disabled>Swap</button>
@@ -36,7 +40,7 @@
     <p id="hint">Click a dot to fill the radars</p>
     <div id="cards">
       <article data-k="n"><div class="head"><span class="dot"></span><h3>Nature</h3><span class="score"></span></div><div class="body"><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of nature sub-scores"></svg></div></article>
-      <article data-k="i"><div class="head"><span class="dot"></span><h3>Infrastructure</h3><span class="score"></span></div><div class="body"><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of infrastructure sub-scores"></svg></div></article>
+      <article data-k="i"><div class="head"><span class="dot"></span><h3>Accessibility</h3><span class="score"></span></div><div class="body"><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of accessibility sub-scores"></svg></div></article>
       <article data-k="c"><div class="head"><span class="dot"></span><h3>Comfort</h3><span class="score"></span></div><div class="body"><svg viewBox="0 0 380 262" role="img" aria-label="Radar chart of comfort sub-scores"></svg></div></article>
     </div>
   </section>
@@ -44,6 +48,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="data.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
